@@ -93,7 +93,7 @@ class SnowPilotApp:
         self.preview.pack(fill="both", expand=True, padx=14, pady=(0, 10))
 
         footer = tk.Label(self.root,
-            text="No game memory access • no input automation • no anti-cheat bypass",
+            text="Tracks the bright checkpoint core • no game memory access • no input automation",
             bg="#0b1220", fg="#9ca3af", font=("Segoe UI", 8), pady=8)
         footer.pack(fill="x", side="bottom")
 
@@ -157,10 +157,26 @@ class SnowPilotApp:
             mask = cv2.inRange(hsv, np.array([low_h, sat, val]),
                                np.array([high_h, 255, 255]))
 
-        mask = cv2.medianBlur(mask, 5)
-        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL,
+        # The checkpoint in the supplied reference image is a red translucent
+        # gate with a small bright white core. First locate the red gate, then
+        # search only inside/near it for the white glowing core.
+        red_gate = cv2.medianBlur(mask, 5)
+        red_gate = cv2.dilate(red_gate, np.ones((41, 41), np.uint8), iterations=1)
+
+        white_core = cv2.inRange(
+            hsv,
+            np.array([0, 0, 190], dtype=np.uint8),
+            np.array([179, 115, 255], dtype=np.uint8)
+        )
+        target_mask = cv2.bitwise_and(white_core, red_gate)
+        target_mask = cv2.medianBlur(target_mask, 5)
+        target_mask = cv2.morphologyEx(
+            target_mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)
+        )
+        contours, _ = cv2.findContours(target_mask, cv2.RETR_EXTERNAL,
                                        cv2.CHAIN_APPROX_SIMPLE)
-        contours = [c for c in contours if cv2.contourArea(c) >= 18]
+        contours = [c for c in contours
+                    if 8 <= cv2.contourArea(c) <= 3500]
 
         display = frame.copy()
         center_x, center_y = region["width"] // 2, region["height"] // 2
@@ -178,7 +194,7 @@ class SnowPilotApp:
                 horizontal = "RIGHT" if dx > 25 else "LEFT" if dx < -25 else "CENTER"
                 vertical = "DOWN" if dy > 25 else "UP" if dy < -25 else "CENTER"
                 self.direction.config(text=f"{horizontal}  /  {vertical}")
-                self.details.config(text=f"Marker screen offset: X {dx:+d}px, Y {dy:+d}px")
+                self.details.config(text=f"Checkpoint core offset: X {dx:+d}px, Y {dy:+d}px")
                 self.status.config(text="Checkpoint marker detected", fg="#34d399")
         else:
             self.direction.config(text="SEARCHING")
