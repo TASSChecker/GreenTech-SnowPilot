@@ -1,6 +1,5 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-import time
 
 import cv2
 import mss
@@ -46,13 +45,13 @@ class SnowPilotApp:
         header.pack(fill="x")
         tk.Label(header, text="GREENTECH  /  SNOWPILOT", bg="#0b1220",
                  fg="#f9fafb", font=("Segoe UI", 16, "bold")).pack(anchor="w")
-        tk.Label(header, text="Visual checkpoint tracker • informational overlay",
+        tk.Label(header, text="Визуальный помощник для поиска красных чекпоинтов",
                  bg="#0b1220", fg="#9ca3af", font=("Segoe UI", 9)).pack(anchor="w")
 
         controls = tk.Frame(self.root, bg="#111827", padx=14, pady=10)
         controls.pack(fill="x")
 
-        tk.Label(controls, text="Screen region (left, top, width, height)",
+        tk.Label(controls, text="Область экрана (слева, сверху, ширина, высота)",
                  bg="#111827", fg="#d1d5db").grid(row=0, column=0, columnspan=8, sticky="w")
         fields = [("X", self.roi_x), ("Y", self.roi_y),
                   ("W", self.roi_w), ("H", self.roi_h)]
@@ -63,37 +62,37 @@ class SnowPilotApp:
                      fg="#f9fafb", insertbackground="white", relief="flat").grid(
                 row=1, column=col * 2 + 1, padx=(0, 12), ipady=4)
 
-        tk.Label(controls, text="Marker color filter (HSV hue 0–179)",
+        tk.Label(controls, text="Фильтр красного цвета (оттенок HSV: 0–179)",
                  bg="#111827", fg="#d1d5db").grid(row=2, column=0, columnspan=8,
                                                   sticky="w", pady=(12, 2))
-        self._scale(controls, "Hue", self.hue, 0, 179, 3)
-        self._scale(controls, "Tolerance", self.hue_tolerance, 1, 40, 4)
-        self._scale(controls, "Min saturation", self.min_saturation, 0, 255, 5)
-        self._scale(controls, "Min brightness", self.min_value, 0, 255, 6)
+        self._scale(controls, "Оттенок", self.hue, 0, 179, 3)
+        self._scale(controls, "Допуск", self.hue_tolerance, 1, 40, 4)
+        self._scale(controls, "Мин. насыщенность", self.min_saturation, 0, 255, 5)
+        self._scale(controls, "Мин. яркость", self.min_value, 0, 255, 6)
 
         actions = tk.Frame(self.root, bg="#111827", padx=14)
         actions.pack(fill="x", pady=(2, 8))
-        tk.Button(actions, text="Apply region", command=self._validate_region,
+        tk.Button(actions, text="Применить область", command=self._validate_region,
                   bg="#2563eb", fg="white", relief="flat", padx=14).pack(side="left")
-        tk.Button(actions, text="Pause tracking", command=self._toggle,
+        tk.Button(actions, text="Пауза", command=self._toggle,
                   bg="#374151", fg="white", relief="flat", padx=14).pack(side="left", padx=8)
 
-        self.status = tk.Label(self.root, text="Initializing capture…", bg="#111827",
+        self.status = tk.Label(self.root, text="Запуск захвата экрана…", bg="#111827",
                                fg="#fbbf24", font=("Segoe UI", 11, "bold"))
         self.status.pack(anchor="w", padx=16, pady=(4, 2))
         self.direction = tk.Label(self.root, text="—", bg="#111827", fg="#34d399",
                                   font=("Segoe UI", 28, "bold"))
         self.direction.pack(anchor="w", padx=16)
-        self.details = tk.Label(self.root, text="Waiting for a visible checkpoint marker",
+        self.details = tk.Label(self.root, text="Ожидание видимого чекпоинта",
                                 bg="#111827", fg="#9ca3af", font=("Segoe UI", 10))
         self.details.pack(anchor="w", padx=16, pady=(0, 8))
 
-        self.preview = tk.Label(self.root, bg="#030712", text="Screen preview",
+        self.preview = tk.Label(self.root, bg="#030712", text="Предпросмотр экрана",
                                 fg="#6b7280", height=12)
         self.preview.pack(fill="both", expand=True, padx=14, pady=(0, 10))
 
         footer = tk.Label(self.root,
-            text="Tracks the bright checkpoint core • no game memory access • no input automation",
+            text="Поиск красной зоны • без чтения памяти игры и автоматического управления",
             bg="#0b1220", fg="#9ca3af", font=("Segoe UI", 8), pady=8)
         footer.pack(fill="x", side="bottom")
 
@@ -110,19 +109,19 @@ class SnowPilotApp:
         x, y, w, h = (int(v.get()) for v in
                       (self.roi_x, self.roi_y, self.roi_w, self.roi_h))
         if x < 0 or y < 0 or w < 80 or h < 80:
-            raise ValueError("Region must be positive and at least 80×80 pixels.")
+            raise ValueError("Координаты должны быть неотрицательными, размер — не менее 80×80 пикселей.")
         return {"left": x, "top": y, "width": w, "height": h}
 
     def _validate_region(self):
         try:
             self._region()
-            self.status.config(text="Region applied", fg="#34d399")
+            self.status.config(text="Область применена", fg="#34d399")
         except Exception as exc:
-            messagebox.showerror("Invalid screen region", str(exc))
+            messagebox.showerror("Неверная область экрана", str(exc))
 
     def _toggle(self):
         self.running = not self.running
-        self.status.config(text="Tracking active" if self.running else "Tracking paused",
+        self.status.config(text="Отслеживание включено" if self.running else "Отслеживание приостановлено",
                            fg="#34d399" if self.running else "#fbbf24")
 
     def _tick(self):
@@ -130,7 +129,7 @@ class SnowPilotApp:
             try:
                 self._capture_and_detect()
             except Exception as exc:
-                self.status.config(text=f"Capture error: {exc}", fg="#f87171")
+                self.status.config(text=f"Ошибка захвата экрана: {exc}", fg="#f87171")
         self.root.after(180, self._tick)
 
     def _capture_and_detect(self):
@@ -157,8 +156,8 @@ class SnowPilotApp:
             mask = cv2.inRange(hsv, np.array([low_h, sat, val]),
                                np.array([high_h, 255, 255]))
 
-        # Track the solid red checkpoint surface itself. The bright white
-        # spot in the reference screenshot is incidental and is not used.
+        # Отслеживаем саму сплошную красную поверхность чекпоинта. Белая
+        # точка на примере случайна и при распознавании не используется.
         red_mask = cv2.medianBlur(mask, 5)
         red_mask = cv2.morphologyEx(
             red_mask, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)
@@ -181,15 +180,15 @@ class SnowPilotApp:
                 cv2.drawContours(display, [contour], -1, (0, 255, 0), 2)
                 cv2.circle(display, (px, py), 8, (255, 255, 255), 2)
                 dx, dy = px - center_x, py - center_y
-                horizontal = "RIGHT" if dx > 25 else "LEFT" if dx < -25 else "CENTER"
-                vertical = "DOWN" if dy > 25 else "UP" if dy < -25 else "CENTER"
+                horizontal = "СПРАВА" if dx > 25 else "СЛЕВА" if dx < -25 else "ПО ЦЕНТРУ"
+                vertical = "НИЖЕ" if dy > 25 else "ВЫШЕ" if dy < -25 else "ПО ЦЕНТРУ"
                 self.direction.config(text=f"{horizontal}  /  {vertical}")
-                self.details.config(text=f"Red checkpoint offset: X {dx:+d}px, Y {dy:+d}px")
-                self.status.config(text="Checkpoint marker detected", fg="#34d399")
+                self.details.config(text=f"Смещение чекпоинта: X {dx:+d}px, Y {dy:+d}px")
+                self.status.config(text="Красный чекпоинт найден", fg="#34d399")
         else:
-            self.direction.config(text="SEARCHING")
-            self.details.config(text="No matching marker in selected region")
-            self.status.config(text="Waiting for checkpoint marker", fg="#fbbf24")
+            self.direction.config(text="ПОИСК…")
+            self.details.config(text="Красная область в выбранной зоне не найдена")
+            self.status.config(text="Ожидание красного чекпоинта", fg="#fbbf24")
 
         rgb = cv2.cvtColor(display, cv2.COLOR_BGR2RGB)
         image = Image.fromarray(rgb)
