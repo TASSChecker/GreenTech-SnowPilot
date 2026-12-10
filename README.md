@@ -1,36 +1,74 @@
-# GreenTech SnowPilot
+# ❄️ GreenTech SnowPilot
 
-External visual navigation assistant for the GreenTech RP (CRMP / SA-MP) snowplow job.
+**Визуальный помощник для поиска чекпоинтов в работе на снегоуборщике в GreenTech RP (CRMP / SA-MP).**
 
-> Status: early MVP / experimental. This project does not read or modify GTA/SA-MP process memory, inject code, send game inputs, or bypass anti-cheat.
+> 🧪 **Статус проекта: экспериментальная ранняя версия.** Программа анализирует изображение экрана. Она не читает и не изменяет память GTA/SA-MP, не внедряет код в игру, не нажимает клавиши и не обходит античит.
 
-## What it can do
+## ✨ Что умеет программа
 
-- Capture a user-selected region of the game screen.
-- Detect a configurable checkpoint marker by its on-screen color.
-- Show the marker's screen-relative direction and tracking status in a small always-on-top window.
-- Let the player keep full control of steering, throttle, and braking.
+- Захватывает выбранную пользователем область экрана.
+- Ищет красную область чекпоинта по цветовому фильтру.
+- Выделяет найденную область зелёным контуром в предпросмотре.
+- Показывает, где находится обнаруженный чекпоинт относительно центра выбранной области: слева, справа, выше или ниже.
+- Отображает состояние поиска и смещение в пикселях.
+- Позволяет приостановить и возобновить отслеживание.
 
-## Important limitation
+## 🧭 Как это работает
 
-A clean official client does not expose checkpoint world coordinates to an external desktop app. A screenshot only provides a 2D screen position, not reliable world coordinates or route geometry. Therefore the first version is a visual marker tracker, not a coordinate-reading autopilot. Distance and automatic driving are intentionally not claimed or implemented.
+1. **Захват экрана.** Библиотека `mss` получает изображение указанного прямоугольника экрана.
+2. **Преобразование цвета.** OpenCV переводит кадр из BGR в HSV — цветовое пространство, в котором удобнее задавать диапазон оттенков.
+3. **Цветовая маска.** Программа оставляет пиксели, подходящие под заданные оттенок, допуск, минимальную насыщенность и яркость.
+4. **Очистка маски.** Медианный фильтр убирает часть мелкого шума, а морфологическое закрытие помогает соединить небольшие разрывы внутри красной области.
+5. **Поиск контура.** Среди найденных контуров остаются области площадью не менее 500 пикселей; для наведения выбирается самая большая.
+6. **Расчёт направления.** Вычисляется центр масс контура. Он сравнивается с центром выбранной области экрана. Разница по X и Y превращается в подсказки «СЛЕВА / СПРАВА» и «ВЫШЕ / НИЖЕ». Небольшое смещение в пределах 25 пикселей считается центром.
+7. **Отображение.** В окне показываются найденный контур, центр, направление и предпросмотр. Цикл обновления запускается примерно каждые 180 мс.
 
-## Run from source
+## ⚙️ Настройка
 
-1. Install 64-bit Python 3.11 or newer.
-2. Run `python -m pip install -r requirements.txt`.
-3. Run `python main.py`.
-4. Use a windowed or borderless game mode so the desktop overlay can remain visible.
-5. Select the game-screen region and tune the marker color threshold to match the checkpoint appearance.
+В главном окне доступны координаты области захвата:
 
-## Windows EXE
+- **X** — отступ от левого края экрана;
+- **Y** — отступ от верхнего края;
+- **Ширина** и **Высота** — размеры захватываемой области.
 
-Every push to `main` and every version tag builds a standalone Windows executable with GitHub Actions. Download it from the workflow run's **Artifacts** section. A tagged release workflow can also publish a release asset.
+Цветовой фильтр:
 
-## Safety / compatibility
+- **Оттенок** — основной цвет, который ищем (в OpenCV оттенок HSV задаётся в диапазоне 0–179);
+- **Допуск** — ширина диапазона вокруг выбранного оттенка;
+- **Мин. насыщенность** — отсекает слишком серые пиксели;
+- **Мин. яркость** — отсекает слишком тёмные пиксели.
 
-Use only where external visual overlays are permitted by the server rules. Check GreenTech RP rules before use. The application is an informational overlay and does not automate gameplay.
+Начальные значения рассчитаны на красный цвет, но могут потребовать настройки под графику игры, освещение, погоду и настройки изображения.
 
-## License
+## 🚀 Запуск из исходного кода
 
-MIT. See [LICENSE](LICENSE).
+1. Установите 64-разрядный Python 3.11 или новее.
+2. Установите зависимости:
+
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
+
+3. Запустите программу:
+
+   ```bash
+   python main.py
+   ```
+
+4. Для удобства используйте оконный или безрамочный режим игры.
+5. Укажите прямоугольник экрана, в котором находится чекпоинт, и настройте цветовой фильтр.
+
+## 🪟 Сборка для Windows
+
+GitHub Actions собирает автономный файл `GreenTech-SnowPilot.exe` при отправке изменений в ветку `main` и при создании тега версии. Готовый архив можно скачать в разделе **Artifacts** соответствующего запуска сборки. Для тегов вида `v*` workflow также публикует GitHub Release.
+
+## ⚠️ Ограничения и совместимость
+
+- Скриншот даёт только двумерное положение цветной области на экране. Он не содержит достоверных мировых координат, расстояния до чекпоинта или геометрии маршрута.
+- Центр найденного красного контура — лишь визуальная подсказка. Из-за перспективы, частичного перекрытия, похожих красных объектов и изменения цвета распознавание может ошибаться.
+- Программа **не управляет снегоуборщиком автоматически**: игрок самостоятельно рулит, разгоняется и тормозит.
+- Используйте визуальные оверлеи только если правила GreenTech RP это разрешают. Перед использованием проверьте правила сервера.
+
+## 📄 Лицензия
+
+Проект распространяется по лицензии MIT. Текст лицензии сохранён в стандартной юридической формулировке на английском языке в файле [LICENSE](LICENSE).
