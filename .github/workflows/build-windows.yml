@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Сборка EXE для Windows
 
 on:
   push:
@@ -13,31 +13,31 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - name: Checkout
+      - name: Получение исходного кода
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Установка Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
+      - name: Установка зависимостей
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pyinstaller
 
-      - name: Build standalone EXE
+      - name: Сборка автономного EXE
         run: pyinstaller --noconfirm --clean --onefile --windowed --name GreenTech-SnowPilot main.py
 
-      - name: Upload build artifact
+      - name: Публикация файла сборки
         uses: actions/upload-artifact@v4
         with:
           name: GreenTech-SnowPilot-Windows
           path: dist/GreenTech-SnowPilot.exe
           if-no-files-found: error
 
-      - name: Publish GitHub release
+      - name: Публикация релиза GitHub
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
